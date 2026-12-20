@@ -75,7 +75,7 @@ func wrapperConstructors(in source: String) -> [String: [[String]]] {
 /// when that matters.
 func javaSubclasses(in source: String, wrappers: [String: String]) -> [JavaSubclass] {
     let declaration = /(?:^|\n)[ \t]*(?:(?:public|final|open|internal)\s+)*class\s+(\w+)\s*:\s*(\w+)[^{\n]*\{/
-    let override = /override\s+(?:(?:public|open|internal)\s+)*func\s+`?(\w+)`?\s*\(([^)]*)\)\s*(?:->\s*([^{]+?))?\s*\{/
+    let override = /override\s+(?:(?:public|open|internal|final)\s+)*func\s+`?(\w+)`?\s*\(([^)]*)\)\s*(?:->\s*([^{]+?))?\s*\{/
     return source.matches(of: declaration).compactMap { match in
         let (name, superclass) = (String(match.1), String(match.2))
         guard wrappers[name] == nil, wrappers[superclass] != nil else { return nil }

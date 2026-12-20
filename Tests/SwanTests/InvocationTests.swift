@@ -25,6 +25,14 @@ import Testing
     #expect(throws: Failure.self) { try Invocation(["--arch"], takesProduct: false) }
 }
 
+@Test func findsFinalOverridesInEitherOrder() {
+    for modifiers in ["override final", "final override"] {
+        let source = "class A: Screen { \(modifiers) func render() {} }"
+        let found = javaSubclasses(in: source, wrappers: ["Screen": "example.Screen"])
+        #expect(found.first?.methods.map(\.name) == ["render"], "\(modifiers)")
+    }
+}
+
 @Test func findsSwiftSubclassesOfJavaClasses() throws {
     let wrappers = javaWrappers(in: """
         @JavaClass("android.app.Activity")

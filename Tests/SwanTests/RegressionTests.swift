@@ -74,6 +74,20 @@ private let screenWrappers = ["Screen": "net.minecraft.Screen", "ButtonBuilder":
     #expect(swift.contains("import Swan"))
 }
 
+/// `swift build -c release` dropped the internal entry points, on macOS and Android, and Java threw
+/// UnsatisfiedLinkError. A public one must not name a wrapper, which may be internal.
+@Test func entryPointsArePublicSoOptimizedBuildsKeepThem() throws {
+    let subclass = JavaSubclass(name: "Mine", superclass: "Screen", methods: [
+        .init(name: "swap", parameters: ["Screen?", "Int32", "String"], result: "Screen?")
+    ])
+    let swift = try swiftThunks([subclass], package: "mod", wrappers: screenWrappers)
+    #expect(swift.contains("public func swan_Mine_0(_ env: JNIEnvironment, _ this: jobject, _ a0: jobject?, _ a1: (Int32).JNIType, _ a2: (String).JNIType) -> jobject? {"))
+    #expect(swift.contains("\npublic import SwiftJava\n"))
+
+    let proxy = try repoFile("Sources/Swan/Proxy.swift")
+    #expect(proxy.matches(of: /@_cdecl\("Java_\w+"\)\npublic func/).count == proxy.matches(of: /@_cdecl/).count)
+}
+
 // MARK: - Install and setup
 
 /// `swift-android install` linked a Cellar path that `brew upgrade` deletes.

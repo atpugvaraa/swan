@@ -38,9 +38,9 @@ extension AnyJavaObject {
     }
 }
 
-/// Java: `SwanProxy.call(closure, method, arguments)`.
+/// Java: `SwanProxy.call(closure, method, arguments)`. Public, or an optimized build drops it.
 @_cdecl("Java_swan_SwanProxy_call")
-func swanProxyCall(_ env: JNIEnvironment, _ type: jclass, _ closure: jlong, _ method: jstring?, _ arguments: jobjectArray?) -> jobject? {
+public func swanProxyCall(_ env: JNIEnvironment, _ type: jclass, _ closure: jlong, _ method: jstring?, _ arguments: jobjectArray?) -> jobject? {
     let jni = env.interface
     var objects: [JavaObject?] = []
     if let arguments {
@@ -55,6 +55,6 @@ func swanProxyCall(_ env: JNIEnvironment, _ type: jclass, _ closure: jlong, _ me
 
 /// Java: `SwanProxy.release(closure)`, from its finalizer.
 @_cdecl("Java_swan_SwanProxy_release")
-func swanProxyRelease(_ env: JNIEnvironment, _ type: jclass, _ closure: jlong) {
+public func swanProxyRelease(_ env: JNIEnvironment, _ type: jclass, _ closure: jlong) {
     Unmanaged<Closure>.fromOpaque(UnsafeRawPointer(bitPattern: Int(closure))!).release()
 }

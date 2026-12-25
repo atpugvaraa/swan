@@ -12,7 +12,7 @@ let package = Package(
             name: "HelloActivity",
             dependencies: [.product(name: "AndroidKit", package: "swan")],
             swiftSettings: [.swiftLanguageMode(.v5)],
-            plugins: [.plugin(name: "SwiftAndroidPlugin", package: "swan")]
+            plugins: [.plugin(name: "SwanPlugin", package: "swan")]
         )
     ]
 )

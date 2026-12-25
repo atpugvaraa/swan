@@ -38,7 +38,7 @@ Add the plugin to the target:
     name: "HelloActivity",
     dependencies: [.product(name: "AndroidKit", package: "swan")],
     swiftSettings: [.swiftLanguageMode(.v5)],
-    plugins: [.plugin(name: "SwiftAndroidPlugin", package: "swan")]
+    plugins: [.plugin(name: "SwanPlugin", package: "swan")]
 )
 ```
 
@@ -66,7 +66,7 @@ swift jvm wrap MyTarget --cp gson.jar com.google.gson.Gson      # any other Java
 ## `swift jvm`: Java that is not Android
 
 `swift jvm run <product>` builds a dynamic library for this computer, compiles the Java that
-`SwiftAndroidPlugin` generated (and `JVM/java`), packs it with `JVM/resources` into a jar, and starts a Java
+`SwanPlugin` generated (and `JVM/java`), packs it with `JVM/resources` into a jar, and starts a Java
 program with the jar, the classpath and the Swift library in place. `swift jvm jar` stops at the jar, which
 does not contain the Swift library. What is particular to the program goes in the package's `swan.json`:
 
@@ -91,7 +91,7 @@ Jars inside a jar are unpacked for `wrap` and for compiling. `swift jvm wrap` us
 
 The generator and the `Swan` library have no Android in them. A Fabric mod uses the same plugin for
 a Swift subclass of Minecraft's `Screen`. `swift jvm run` can start one; a Gradle project can instead compile
-the generated Java from `.build/plugins/outputs/<package>/<target>/destination/SwiftAndroidPlugin/swan-java`.
+the generated Java from `.build/plugins/outputs/<package>/<target>/destination/SwanPlugin/swan-java`.
 
 ## Limits, in full
 

@@ -90,7 +90,7 @@ S=$BIN/HelloActivity.apk-stage; mkdir -p $S/lib/arm64-v8a
 cp $BIN/*.so <libc++_shared.so> <swift runtime .so files> $S/lib/arm64-v8a/
 
 # Java → .class → .dex. Sources: Android/java, the generated subclasses, jextract's bindings.
-find . -name '*.java' -path '*swan-java*'             # what SwiftAndroidPlugin generated
+find . -name '*.java' -path '*swan-java*'             # what SwanPlugin generated
 javac --release 17 -classpath $JAR -d $S/classes <all .java files>
 $TOOLS/d8 --lib $JAR --min-api 28 --output $S $(find $S/classes -name '*.class')
 
@@ -117,12 +117,12 @@ adb logcat --pid=$(adb shell pidof swan.helloactivity)
 
 ## 4. A Swift subclass of a Java class
 
-`Subclasses.swift`, run by `Plugins/SwiftAndroidPlugin` during `swift build`. See what it wrote:
+`Subclasses.swift`, run by `Plugins/SwanPlugin` during `swift build`. See what it wrote:
 
 ```bash
 cd Examples/HelloActivity
 swift android build --product HelloActivity
-find .build/plugins/outputs -path '*SwiftAndroidPlugin*' -type f
+find .build/plugins/outputs -path '*SwanPlugin*' -type f
 ```
 
 - `swan-java/helloactivity/MainActivity.java`: the real Java subclass. Each override calls a
@@ -207,7 +207,7 @@ This mod lives in a Gradle project, so Gradle does the packaging. A mod that is 
 
 ```bash
 cd ~/Programming/Kotlin/Mods/ASkyblockMod/swift
-swift build --disable-sandbox                         # runs SwiftAndroidPlugin: asmcore/AsmScreen.java
+swift build --disable-sandbox                         # runs SwanPlugin: asmcore/AsmScreen.java
 cd .. && JAVA_HOME=/opt/homebrew/opt/openjdk@25/libexec/openjdk.jdk/Contents/Home \
     ASM_AUTO_SCREEN=1 ./gradlew runClient
 ```

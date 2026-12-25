@@ -44,7 +44,7 @@ A JVM only runs an override that exists in a Java class, so a build plugin write
 
 ```mermaid
 flowchart LR
-    S["<b>MainActivity: Activity</b><br/>Swift"] -- "SwiftAndroidPlugin<br/>generates" --> J["<b>MainActivity.java</b><br/>extends Activity<br/>native onCreate(…)"]
+    S["<b>MainActivity: Activity</b><br/>Swift"] -- "SwanPlugin<br/>generates" --> J["<b>MainActivity.java</b><br/>extends Activity<br/>native onCreate(…)"]
     J -- "JNI" --> O["<b>your override</b><br/>Swift"]
 ```
 
@@ -78,7 +78,7 @@ swift android aar MyLib -c release      # MyLib.aar, for a Gradle app
 | `swift jvm wrap` | Swift wrappers for any other Java class, from your own jars. |
 | `swift jvm run` | Swift inside a Java program on your computer: build, pack the generated Java, start it (no Gradle). |
 | `swift jvm jar` | The same, stopping at the jar. |
-| `SwiftAndroidPlugin` | A Swift class that inherits a Java class becomes a real Java subclass. |
+| `SwanPlugin` | A Swift class that inherits a Java class becomes a real Java subclass. |
 | `AnyJavaObject.implemented(by:)` | A Swift closure as a Java interface. |
 
 Built on [swift-java](https://github.com/swiftlang/swift-java) and the Swift SDK for Android.

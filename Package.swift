@@ -8,8 +8,10 @@ let package = Package(
         // The `swift` driver runs `swift-<word>` from the toolchain's usr/bin, so this name is the verb.
         .executable(name: "swift-android", targets: ["swift-android"]),
         // Add to a target's `plugins:` to subclass Java classes in Swift.
-        .plugin(name: "SwiftAndroidPlugin", targets: ["SwiftAndroidPlugin"]),
-        // What generated code calls into. Every target that uses SwiftAndroidPlugin depends on it.
+        .plugin(name: "SwanPlugin", targets: ["SwanPlugin"]),
+        // Its name until 0.2.0, kept so that packages using it still build.
+        .plugin(name: "SwiftAndroidPlugin", targets: ["SwanPlugin"]),
+        // What generated code calls into. Every target that uses SwanPlugin depends on it.
         .library(name: "Swan", targets: ["Swan"]),
         // Swan plus wrappers for the Android API.
         .library(name: "AndroidKit", targets: ["AndroidKit"]),
@@ -20,7 +22,7 @@ let package = Package(
     targets: [
         .executableTarget(name: "swift-android"),
         .testTarget(name: "SwanTests", dependencies: ["swift-android"]),
-        .plugin(name: "SwiftAndroidPlugin", capability: .buildTool(), dependencies: ["swift-android"]),
+        .plugin(name: "SwanPlugin", capability: .buildTool(), dependencies: ["swift-android"]),
         .target(
             name: "Swan",
             dependencies: [.product(name: "SwiftJava", package: "swift-java")],

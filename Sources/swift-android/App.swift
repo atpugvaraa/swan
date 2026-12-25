@@ -59,7 +59,7 @@ func runApp(product: String, abi: String, api: String, libraries: [String], prod
 
     // Java sources: javac to .class, d8 to classes.dex.
     var contents = ["lib"]
-    if try compileJava(from: source, into: "\(stage)/classes", androidJar: androidJar) {
+    if try compileJava(from: source, into: "\(stage)/classes", classpath: androidJar) {
         try run(["\(tools)/d8", "--lib", androidJar, "--min-api", api, "--output", stage]
             + files(under: "\(stage)/classes", withExtension: "class"))
         contents.append("classes.dex")
@@ -102,7 +102,8 @@ func abi(forArch arch: String) -> String {
 }
 
 /// Compiles every Java source the package has or generated. False when there is none.
-func compileJava(from source: String, into classes: String, androidJar: String, extraSources: [String] = []) throws -> Bool {
+func compileJava(from source: String, into classes: String, classpath: String, release: String = "17", javac: String = "javac",
+                 extraSources: [String] = []) throws -> Bool {
     let fm = FileManager.default
     var java = files(under: "\(source)/java", withExtension: "java") + extraSources
     // Java subclasses the build plugin wrote for Swift classes. Other configurations leave their
@@ -122,7 +123,7 @@ func compileJava(from source: String, into classes: String, androidJar: String, 
         java += files(under: ".build/checkouts/swift-java/SwiftKitCore/src/main/java", withExtension: "java")
     }
     guard !java.isEmpty else { return false }
-    try run(["javac", "--release", "17", "-Xlint:-options", "-classpath", androidJar, "-d", classes] + java)
+    try run([javac, "--release", release, "-Xlint:-options", "-classpath", classpath, "-d", classes] + java)
     return true
 }
 
@@ -296,7 +297,7 @@ func aar(_ arguments: [String]) throws {
     let loader = loaderSource(package: manifestPackage(manifest) ?? "swift.\(built.product.lowercased())", product: built.product)
     try fm.createDirectory(atPath: "\(stage)/loader", withIntermediateDirectories: true)
     try loader.source.write(toFile: "\(stage)/loader/\(loader.name).java", atomically: true, encoding: .utf8)
-    _ = try compileJava(from: source, into: "\(stage)/classes", androidJar: androidJar, extraSources: ["\(stage)/loader/\(loader.name).java"])
+    _ = try compileJava(from: source, into: "\(stage)/classes", classpath: androidJar, extraSources: ["\(stage)/loader/\(loader.name).java"])
     try run(["jar", "--create", "--file", "\(stage)/classes.jar", "-C", "\(stage)/classes", "."])
     try fm.removeItem(atPath: "\(stage)/classes")
     try fm.removeItem(atPath: "\(stage)/loader")

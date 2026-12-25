@@ -1,6 +1,6 @@
 import Foundation
 
-// `swift android wrap`: Swift wrappers for Java classes, written by swift-java's wrap-java.
+// `swift android wrap` and `swift jvm wrap`: Swift wrappers for Java classes, written by swift-java's wrap-java.
 //
 // The classes a target wraps are listed in Sources/<target>/swift-java.config, swift-java's own
 // format. This verb adds to that list and regenerates Sources/<target>/Generated.
@@ -28,13 +28,61 @@ func classpathArguments(_ classpath: [String]) -> [String] {
     classpath.flatMap { $0.split(separator: ":") }.flatMap { ["--cp", String($0)] }
 }
 
-func wrap(_ arguments: [String]) throws {
+/// The compiler adds "bridge" methods to a class whose superclass overrides a method with a narrower
+/// result. swift-java wraps them like any other, and Swift rejects an override with a wider result.
+/// They are inherited anyway, so they are taken out. `listing` is what `javap -v` prints; the result is
+/// signatures as swift-java writes them: `public pkg.Result pkg.Class$Nested.name(int,long)`.
+func bridgeSignatures(in listing: String) -> Set<String> {
+    var current = "", method: String?, found: Set<String> = []
+    for line in listing.split(separator: "\n") {
+        if let match = line.firstMatch(of: /^  this_class: .*\/\/ (\S+)/) {
+            current = String(match.1).replacingOccurrences(of: "/", with: ".")
+        } else if line.hasPrefix("  "), !line.hasPrefix("   "), line.hasSuffix(";") {
+            method = String(line)
+        } else if let declaration = method, line.hasPrefix("    flags: ") {
+            if line.contains("ACC_BRIDGE"), let match = declaration.firstMatch(of: /^  (.*) ([\w$]+)\((.*?)\)/) {
+                found.insert("\(match.1) \(current).\(match.2)(\(match.3.replacingOccurrences(of: ", ", with: ",")))")
+            }
+            method = nil
+        }
+    }
+    return found
+}
+
+/// Generated Swift without the methods whose Java signature, in their documentation, is in `signatures`.
+func removingMethods(_ signatures: Set<String>, from source: String) -> String {
+    var kept: [Substring] = [], start: Int?, drop = false
+    for line in source.split(separator: "\n", omittingEmptySubsequences: false) {
+        let text = line.drop { $0 == " " }
+        if text.hasPrefix("/// Java method `") { (start, drop) = (kept.count, false) }
+        if text.hasPrefix("/// "), signatures.contains(String(text.dropFirst(4))) { drop = true }
+        kept.append(line)
+        if !text.hasPrefix("///"), text.contains("func "), let from = start {
+            if drop { kept.removeSubrange(from...) }
+            start = nil
+        }
+    }
+    return kept.joined(separator: "\n")
+}
+
+/// `javap -v` for the classes and the classes nested in them, which swift-java wraps along with them.
+func describe(_ classes: [String], classpath: [String]) -> String {
+    let javap = ["javap", "-v", "-cp", classpath.joined(separator: ":")]
+    let outer = output(javap + classes) ?? ""
+    let nested = Set(outer.matches(of: /=\s*class (\S+)\s+of class (\S+)/).map { (String($0.1), String($0.2)) }
+        .filter { classes.contains($0.1.replacingOccurrences(of: "/", with: ".")) }
+        .map { $0.0.replacingOccurrences(of: "/", with: ".") }).subtracting(classes)
+    return nested.isEmpty ? outer : outer + "\n" + (output(javap + nested.sorted()) ?? "")
+}
+
+/// `classpath` turns what --cp gave into the jars to look in.
+func wrap(_ arguments: [String], classpath resolve: ([String]) throws -> [String]) throws {
     var classpath: [String] = [], classes: [String] = [], target: String?
     var rest = arguments[...]
     while let argument = rest.popFirst() {
         if argument == "--cp" || argument == "--classpath" {
             guard let value = rest.popFirst() else { throw Failure(message: "\(argument) needs a value") }
-            classpath.append(value)
+            classpath += value.split(separator: ":").map(String.init)
         } else if target == nil {
             target = argument
         } else {
@@ -42,6 +90,7 @@ func wrap(_ arguments: [String]) throws {
         }
     }
     guard let target else { throw Failure(message: "wrap needs a target name\n\n\(usage)") }
+    classpath = try resolve(classpath)
     let fm = FileManager.default
     let directory = "Sources/\(target)"
     guard fm.fileExists(atPath: directory) else { throw Failure(message: "no target at \(directory)") }
@@ -67,7 +116,6 @@ func wrap(_ arguments: [String]) throws {
     try run(build, quiet: true)
     guard let bin = output(build + ["--show-bin-path"]) else { throw Failure(message: "could not find swift-java's build products") }
 
-    if classpath.isEmpty { classpath = [try newest(in: "\(try androidHome())/platforms") + "/android.jar"] }
     let generated = "\(directory)/Generated"
     try? fm.removeItem(atPath: generated)
     let result = capture([
@@ -76,6 +124,10 @@ func wrap(_ arguments: [String]) throws {
         "-o", generated,
     ] + classpathArguments(classpath))
     guard result.succeeded else { throw Failure(message: result.text) }
+    let bridges = bridgeSignatures(in: describe(listed.keys.sorted(), classpath: classpath))
+    for file in files(under: generated, withExtension: "swift") {
+        try removingMethods(bridges, from: String(contentsOfFile: file, encoding: .utf8)).write(toFile: file, atomically: true, encoding: .utf8)
+    }
 
     // Methods are left out when a type they use is not wrapped. Say which classes would unlock the most.
     var missing: [String: Int] = [:]

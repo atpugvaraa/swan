@@ -74,7 +74,10 @@ swift android aar MyLib -c release      # MyLib.aar, for a Gradle app
 | `swift android build` | `swift build` with the right SDK and triple. |
 | `swift android run` | Build, package an APK (no Gradle), install, launch. Executables run from the shell. |
 | `swift android aar` | A Gradle-ready `.aar`: static runtime, loader class, R8 rules, symbols. |
-| `swift android wrap` | Swift wrappers for any Java class, from `android.jar` or your own jars. |
+| `swift android wrap` | Swift wrappers for Android's classes. |
+| `swift jvm wrap` | Swift wrappers for any other Java class, from your own jars. |
+| `swift jvm run` | Swift inside a Java program on your computer: build, pack the generated Java, start it (no Gradle). |
+| `swift jvm jar` | The same, stopping at the jar. |
 | `SwiftAndroidPlugin` | A Swift class that inherits a Java class becomes a real Java subclass. |
 | `AnyJavaObject.implemented(by:)` | A Swift closure as a Java interface. |
 

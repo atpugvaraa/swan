@@ -56,18 +56,42 @@ API becomes Java classes. `swift android run` compiles those bindings, and the S
 they need, straight into the APK: nothing is published to Maven and there is no Gradle plugin.
 See [Examples/HelloExtract](Examples/HelloExtract).
 
-## Wrapping more of Android, or any jar
+## Wrapping Java classes
 
 ```bash
 swift android wrap AndroidKit android.widget.Toast android.net.Uri
-swift android wrap FabricKit --cp minecraft.jar:brigadier.jar net.minecraft.client.gui.screens.Screen
+swift jvm wrap MyTarget --cp gson.jar com.google.gson.Gson      # any other Java
 ```
+
+## `swift jvm`: Java that is not Android
+
+`swift jvm run <product>` builds a dynamic library for this computer, compiles the Java that
+`SwiftAndroidPlugin` generated (and `JVM/java`), packs it with `JVM/resources` into a jar, and starts a Java
+program with the jar, the classpath and the Swift library in place. `swift jvm jar` stops at the jar, which
+does not contain the Swift library. What is particular to the program goes in the package's `swan.json`:
+
+```json
+{
+  "jvm": {
+    "home": "${HOME}/jdk-21",
+    "release": 21,
+    "classpath": ["libs/gson.jar", "more-jars.txt"],
+    "main": "com.example.Main",
+    "options": ["-Xmx2G"],
+    "arguments": ["--verbose"]
+  }
+}
+```
+
+Only `main` is required, and only by `run`. A `.txt` entry lists more jars, separated by `:` or newlines.
+`${jar}` is the built jar, `${package}` the package's directory, and other names come from the environment.
+Jars inside a jar are unpacked for `wrap` and for compiling. `swift jvm wrap` uses the same classpath.
 
 ## Not only Android
 
 The generator and the `Swan` library have no Android in them. A Fabric mod uses the same plugin for
-a Swift subclass of Minecraft's `Screen`, with Gradle compiling the generated Java from
-`.build/plugins/outputs/<package>/<target>/destination/SwiftAndroidPlugin/swan-java`.
+a Swift subclass of Minecraft's `Screen`. `swift jvm run` can start one; a Gradle project can instead compile
+the generated Java from `.build/plugins/outputs/<package>/<target>/destination/SwiftAndroidPlugin/swan-java`.
 
 ## Limits, in full
 

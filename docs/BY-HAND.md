@@ -202,7 +202,8 @@ dependencies { implementation(files("libs/CisumBridge.aar")) }
 
 ## 7. The Minecraft mod
 
-No `swift android` verb: the mod runs on a desktop JVM, so Gradle does the packaging.
+This mod lives in a Gradle project, so Gradle does the packaging. A mod that is only a Swift package can use
+`swift jvm run` instead (see [HOW-IT-WORKS.md](HOW-IT-WORKS.md)).
 
 ```bash
 cd ~/Programming/Kotlin/Mods/ASkyblockMod/swift

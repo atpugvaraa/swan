@@ -24,7 +24,7 @@ class Swan < Formula
 
   def caveats
     <<~EOS
-      Link it into your Swift toolchain so that `swift android` works:
+      Link it into your Swift toolchain so that `swift android` and `swift jvm` work:
         swift-android install
       That needs a swift.org toolchain (swiftly) and the Swift SDK for Android.
     EOS

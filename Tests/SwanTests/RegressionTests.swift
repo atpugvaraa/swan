@@ -115,7 +115,7 @@ private let screenWrappers = ["Screen": "net.minecraft.Screen", "ButtonBuilder":
 
 /// `as NSString` does not compile on Linux, where the release is built.
 @Test func sourcesAvoidWhatDoesNotCompileOnLinux() throws {
-    for file in ["SwiftAndroid", "App", "Subclasses", "Wrap", "Setup"] {
+    for file in ["SwiftAndroid", "App", "Subclasses", "Wrap", "Setup", "JVM"] {
         let source = try repoFile("Sources/swift-android/\(file).swift")
         #expect(!source.contains(" as NSString"), "\(file).swift")
         // Swift 6 on Linux: "reference to var 'stdout' is not concurrency-safe".

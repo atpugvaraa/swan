@@ -55,7 +55,7 @@ func parameterTypes(_ list: Substring) -> [String] {
 
 /// Swift wrapper name to Java class name, from `@JavaClass("android.app.Activity") open class Activity`.
 func javaWrappers(in source: String) -> [String: String] {
-    let pattern = /@Java(?:Class|Interface)\(\s*"([^"]+)"[^)]*\)\s*(?:(?:open|public|final)\s+)*(?:class|struct)\s+(\w+)/
+    let pattern = /@Java(?:Class|Interface|Record)\(\s*"([^"]+)"[^)]*\)\s*(?:(?:open|public|final)\s+)*(?:class|struct)\s+(\w+)/
     return Dictionary(source.matches(of: pattern).map { (String($0.2), String($0.1)) }, uniquingKeysWith: { first, _ in first })
 }
 

@@ -24,9 +24,10 @@ let usage = """
           such as a Gradle app's libs.
 
       wrap <target> [--cp JAR]... [java.class ...]
-          Write Swift wrappers for Java classes into Sources/<target>/Generated. New classes are
+          Write Swift wrappers for Android's classes into Sources/<target>/Generated. New classes are
           added to Sources/<target>/swift-java.config; with none named, the list is regenerated.
           Classes come from the newest installed android.jar, or from --cp when given.
+          For Java that is not Android's, use swift jvm wrap.
 
       setup [--check] [--yes] [--use] [--swift VERSION]
           Make this machine ready: a swift.org toolchain, the Swift SDK for Android built for it, an
@@ -36,7 +37,7 @@ let usage = """
           set, and it only switches the active toolchain with --use.
 
       install
-          Link this tool into the active toolchain, so `swift android` works.
+          Link this tool into the active toolchain, so `swift android` and `swift jvm` work.
 
       --arch   aarch64 | x86_64 | armv7   (default: the attached device's, else aarch64)
       --api    Android API level          (default: 28)
@@ -243,14 +244,17 @@ func install() throws {
 
     // Homebrew keeps each version in its Cellar, which `brew upgrade` deletes. Link its stable bin instead.
     me = URL(fileURLWithPath: stableHomebrewPath(me.path, exists: FileManager.default.fileExists(atPath:)))
-    let link = URL(fileURLWithPath: resources).deletingLastPathComponent().deletingLastPathComponent()
-        .appendingPathComponent("bin/swift-android")
+    let bin = URL(fileURLWithPath: resources).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("bin")
     let files = FileManager.default
-    if (try? files.destinationOfSymbolicLink(atPath: link.path)) != nil { try files.removeItem(at: link) }
-    do { try files.createSymbolicLink(at: link, withDestinationURL: me) } catch {
-        throw Failure(message: "could not link \(link.path): \(error.localizedDescription)")
+    // One program, two verbs: `main` looks at the name it was started with.
+    for verb in ["android", "jvm"] {
+        let link = bin.appendingPathComponent("swift-\(verb)")
+        if (try? files.destinationOfSymbolicLink(atPath: link.path)) != nil { try files.removeItem(at: link) }
+        do { try files.createSymbolicLink(at: link, withDestinationURL: me) } catch {
+            throw Failure(message: "could not link \(link.path): \(error.localizedDescription)")
+        }
+        print("\(link.path) -> \(me.path)\n`swift \(verb)` is ready. Undo: rm \(link.path)")
     }
-    print("\(link.path) -> \(me.path)\n`swift android` is ready. Undo: rm \(link.path)")
 }
 
 @main
@@ -258,13 +262,17 @@ enum SwiftAndroid {
     static func main() {
         let arguments = Array(CommandLine.arguments.dropFirst())
         do {
+            if URL(fileURLWithPath: CommandLine.arguments[0]).lastPathComponent == "swift-jvm" { return try jvm(arguments) }
             switch arguments.first {
             case "build": _ = try build(Invocation(Array(arguments.dropFirst()), takesProduct: false))
             case "run": try runOnDevice(Invocation(Array(arguments.dropFirst()), takesProduct: true))
             case "install": try install()
             case "setup": try setup(Array(arguments.dropFirst()))
             case "aar": try aar(Array(arguments.dropFirst()))
-            case "wrap": try wrap(Array(arguments.dropFirst()))
+            case "wrap":
+                try wrap(Array(arguments.dropFirst()), classpath: { given in
+                    given.isEmpty ? [try newest(in: "\(try androidHome())/platforms") + "/android.jar"] : given
+                })
             case "generate": try generate(Array(arguments.dropFirst()))  // run by the build plugin
             default: print(usage)
             }

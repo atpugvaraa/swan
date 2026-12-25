@@ -128,7 +128,7 @@ func jdkMajor() -> Int? {
 }
 
 func verbLinked() -> Bool {
-    (output([swift, "android"]) ?? "").hasPrefix("USAGE: swift android")
+    ["android", "jvm"].allSatisfy { (output([swift, $0]) ?? "").hasPrefix("USAGE: swift \($0)") }
 }
 
 // MARK: - Fixes
@@ -302,7 +302,7 @@ func setup(_ arguments: [String]) throws {
         line(sdkLinked(pins), "SDK linked to the NDK", sdkLinked(pins) ? "yes" : "run swift android setup")
         let major = jdkMajor()
         line((major ?? 0) >= 17, "JDK 17 or newer", major.map { "javac \($0)" } ?? "javac not found (brew install openjdk@25, or apt install openjdk-21-jdk)")
-        line(verbLinked(), "`swift android`", verbLinked() ? "linked into the toolchain" : "not linked; swift android install")
+        line(verbLinked(), "`swift android` and `swift jvm`", verbLinked() ? "linked into the toolchain" : "not linked; swift-android install")
         line(output(["adb", "version"]) != nil, "adb", output(["adb", "version"]) != nil ? "found" : "not found (only needed for swift android run)", required: false)
         return allOK
     }

@@ -49,11 +49,20 @@ func bridgeSignatures(in listing: String) -> Set<String> {
     return found
 }
 
-/// Generated Swift without the methods whose Java signature, in their documentation, is in `signatures`.
+/// Generated Swift without the methods whose Java signature, in their documentation, is in `signatures`,
+/// and without a method `x()` beside a field `x`: Java allows both, Swift only one, and the field stays.
 func removingMethods(_ signatures: Set<String>, from source: String) -> String {
+    let lines = source.split(separator: "\n", omittingEmptySubsequences: false)
+    var fields: Set<String> = [], type: Substring = ""
+    for line in lines {
+        if line.hasSuffix("{"), !line.hasPrefix(" ") { type = line }
+        if let match = line.firstMatch(of: /^  public var (`?\w+`?):/) { fields.insert("\(type)\(match.1)") }
+    }
     var kept: [Substring] = [], start: Int?, drop = false
-    for line in source.split(separator: "\n", omittingEmptySubsequences: false) {
+    for line in lines {
         let text = line.drop { $0 == " " }
+        if line.hasSuffix("{"), !line.hasPrefix(" ") { type = line }
+        if let match = text.firstMatch(of: /^(?:open|public) func (`?\w+`?)\(\)/), fields.contains("\(type)\(match.1)") { drop = true }
         if text.hasPrefix("/// Java method `") { (start, drop) = (kept.count, false) }
         if text.hasPrefix("/// "), signatures.contains(String(text.dropFirst(4))) { drop = true }
         kept.append(line)

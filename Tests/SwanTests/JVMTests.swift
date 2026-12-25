@@ -64,3 +64,37 @@ import Testing
     let bridge = method("public pkg.Vec pkg.Pos$Mutable.at(int,long)", "open override func at(_ a: Int32, _ b: Int64) -> Vec!")
     #expect(removingMethods(bridges, from: real + bridge + "}") == real + "}")
 }
+
+/// Wrapping Vec3 failed with "invalid redeclaration of 'x()'": Java lets a field and a method share a name.
+@Test func aMethodNamedLikeAFieldIsLeftOutOfWrappers() {
+    let source = """
+        open class Vec3: JavaObject {
+          @JavaField(isFinal: true)
+          public var x: Double
+
+            /// Java method `x`.
+            ///
+            /// public double net.minecraft.world.phys.Vec3.x()
+          @JavaMethod
+          open func x() -> Double
+
+            /// Java method `x`.
+            ///
+            /// public double net.minecraft.world.phys.Vec3.x(double)
+          @JavaMethod
+          open func x(_ scale: Double) -> Double
+        }
+        extension JavaClass<Vec3> {
+            /// Java method `x`.
+            ///
+            /// public static double net.minecraft.world.phys.Vec3.x()
+          @JavaStaticMethod
+          public func x() -> Double
+        }
+        """
+    let wrapped = removingMethods([], from: source)
+    #expect(wrapped.contains("public var x: Double"))
+    #expect(!wrapped.contains("open func x() -> Double"))
+    #expect(wrapped.contains("open func x(_ scale: Double)"))
+    #expect(wrapped.contains("public func x() -> Double"))
+}

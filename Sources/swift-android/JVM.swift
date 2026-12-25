@@ -162,10 +162,12 @@ func javaCommand(java: String, settings: JVMSettings, jar: String, libraries: St
     guard let main = settings.main else {
         throw Failure(message: "which class should Java start? Set \"main\" under \"jvm\" in swan.json.")
     }
-    return [java, "--enable-native-access=ALL-UNNAMED", "-Djava.library.path=\(libraries)"]
-        + (try settings.options.map { try expand($0, variables) })
-        + ["-cp", ([jar] + classpath).joined(separator: ":"), main]
-        + (try settings.arguments.map { try expand($0, variables) }) + extra
+    // One step at a time: older compilers give up on this as a single expression.
+    var command = [java, "--enable-native-access=ALL-UNNAMED", "-Djava.library.path=\(libraries)"]
+    command += try settings.options.map { try expand($0, variables) }
+    command += ["-cp", ([jar] + classpath).joined(separator: ":"), main]
+    command += try settings.arguments.map { try expand($0, variables) }
+    return command + extra
 }
 
 func jvm(_ arguments: [String]) throws {
